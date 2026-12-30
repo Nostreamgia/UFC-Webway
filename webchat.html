@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nayra Online</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#cfe6f8 linear-gradient(#7fbfee,#cfe6f8 300px) no-repeat;font:13px/1.5 Verdana,Tahoma,sans-serif;color:#222}
+.page{max-width:860px;margin:12px auto;background:#fff;border:1px solid #5a86b5;border-radius:8px;overflow:hidden}
+header{padding:14px 18px;color:#fff;background:linear-gradient(#6fa8e0,#2f6fb5 50%,#1d5796 50%,#2a6cb0)}
+h1{margin:0;font:bold 26px "Trebuchet MS",sans-serif}
+h2{margin:0 0 6px;padding:4px 8px;font-size:13px;color:#14467c;background:linear-gradient(#fff,#d5e6f7);border:1px solid #a9c4e0}
+.cols{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+main{flex:3 1 340px;min-width:0}
+aside{flex:1 1 220px;min-width:0}
+#log{height:380px;overflow-y:auto;border:1px solid #a9c4e0;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log div{margin-bottom:8px}
+.me{color:#14467c;font-weight:bold}
+img,video{display:block;max-width:100%}
+input{font:inherit;padding:5px;border:1px solid #7f9db9;flex:1;min-width:0}
+button{font:inherit;padding:4px 10px;border:1px solid #3c6e9f;border-radius:4px;background:linear-gradient(#fff,#cde0f4);cursor:pointer}
+form,#quick{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#book div{border-bottom:1px dotted #a9c4e0;padding:4px 0;overflow-wrap:anywhere}
+footer{padding:8px;text-align:center;font-size:11px;color:#567;border-top:1px solid #a9c4e0}
+</style>
+</head>
+<body>
+<div class="page">
+<header><h1>Nayra Online</h1>Games, tools and a guestbook, right in your browser</header>
+<div class="cols">
+<main>
+<h2 id="who">Create a user to start</h2>
+<form id="join"><input id="name" maxlength="20" placeholder="Nickname" aria-label="Nickname"><button>Create user</button></form>
+<div id="log" aria-live="polite"></div>
+<div id="quick"></div>
+<form id="send"><input id="text" maxlength="2000" placeholder="-menu" aria-label="Message"><button>Send</button></form>
+</main>
+<aside>
+<h2>Guestbook</h2>
+<form id="sign"><input id="note" maxlength="200" placeholder="Say hello" aria-label="Guestbook message"><button>Sign</button></form>
+<div id="book"></div>
+</aside>
+</div>
+<footer>Powered by Project Nayra by FantoX (MIT License)</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let me=JSON.parse(localStorage.getItem("nayra")||"null");
+async function call(action,data={}){
+  const r=await fetch("/"+action,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:me?.token,...data})});
+  return r.json();
+}
+function el(tag,props){return Object.assign(document.createElement(tag),props)}
+function show(node){$("log").append(node);$("log").scrollTop=$("log").scrollHeight}
+function reply(m){
+  const d=el("div",{textContent:m.text});
+  if(m.type==="image"||m.type==="sticker")d.prepend(el("img",{src:m.src,alt:""}));
+  else if(m.type==="video")d.prepend(el("video",{src:m.src,controls:true,muted:true,autoplay:true,loop:true}));
+  else if(m.type==="audio")d.prepend(el("audio",{src:m.src,controls:true}));
+  else if(m.type)d.append(el("a",{href:m.src,download:m.name||"file",textContent:" Download "+(m.name||"file")}));
+  show(d);
+}
+async function send(text){
+  if(!me)return $("name").focus();
+  if(!text.trim())return;
+  show(el("div",{className:"me",textContent:me.name+": "+text}));
+  const r=await call("send",{text});
+  if(r.error)show(el("div",{textContent:r.error}));
+}
+async function poll(){
+  try{
+    if(me){
+      $("who").textContent="Chatting as "+me.name;
+      const r=await call("poll");
+      if(r.error){me=null;localStorage.removeItem("nayra")}
+      else{
+        r.replies.forEach(reply);
+        $("book").replaceChildren(...r.book.map(e=>el("div",{textContent:`${e.name} (${e.at}): ${e.text}`})));
+      }
+    }
+  }catch(e){}
+  setTimeout(poll,1500);
+}
+$("join").onsubmit=async e=>{e.preventDefault();const r=await call("join",{name:$("name").value});if(r.error)return show(el("div",{textContent:r.error}));me=r;localStorage.setItem("nayra",JSON.stringify(me));$("name").value="";$("log").replaceChildren();send("-menu")};
+$("send").onsubmit=e=>{e.preventDefault();send($("text").value);$("text").value=""};
+$("sign").onsubmit=async e=>{e.preventDefault();if(!me)return $("name").focus();await call("sign",{text:$("note").value});$("note").value=""};
+for(const c of ["-menu","-ping","-daily","-wallet","-startjourney charmander"])$("quick").append(el("button",{type:"button",textContent:c,onclick:()=>send(c)}));
+poll();
+</script>
+</body>
+</html>
