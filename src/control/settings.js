@@ -218,6 +218,7 @@ export class RuntimeSettings {
         "CEREBRAS_API_KEY",
         "FREESOUND_API_KEY",
         "GIPHY_API_KEY",
+        "YT_COOKIES",
         "ADMIN_TOKEN",
         "DATABASE_URL",
         "MONGODB_URI",

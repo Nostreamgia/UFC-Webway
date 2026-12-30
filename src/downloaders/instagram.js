@@ -10,6 +10,7 @@ const unavailable = () =>
   );
 
 function instagramUrl(input) {
+  if (input.length > 2048) throw new Error("Invalid input");
   const url = new URL(input);
   if (
     !["https:", "http:"].includes(url.protocol) ||
@@ -21,9 +22,26 @@ function instagramUrl(input) {
     )
   )
     throw new Error("Invalid Instagram host");
-  const match = /^\/(p|reel|reels|tv)\/([\w-]{1,64})\/?$/.exec(url.pathname);
+  const match =
+    /^\/(?:[A-Za-z0-9._]{1,30}\/)?(p|reel|reels|tv)\/([\w-]{1,64})\/?$/.exec(
+      url.pathname,
+    );
   if (!match) throw new Error("Invalid Instagram post URL");
   return `https://www.instagram.com/${match[1] === "reels" ? "reel" : match[1]}/${match[2]}/`;
+}
+
+function findInstagramUrl(input) {
+  for (const match of input.matchAll(/https?:\/\/[^\s<>]+/gi)) {
+    const raw = match[0];
+    try {
+      return {
+        source: instagramUrl(raw.replace(/[)\],.!]+$/, "")),
+        raw,
+        tail: input.slice(match.index + raw.length).trim(),
+      };
+    } catch {}
+  }
+  return null;
 }
 
 export class InstagramDownloads {
@@ -48,18 +66,17 @@ export class InstagramDownloads {
   async handle(context) {
     const { args, quoted, prefix, signal, tempFile } = context;
     signal.throwIfAborted();
-    let source;
-    try {
-      const input = (args[0] ?? quoted?.text ?? "").trim();
-      if (input.length > 2048 || args.length > 2)
-        throw new Error("Invalid input");
-      source = instagramUrl(input);
-    } catch {
+    let found;
+    const input = (args.length ? args.join(" ") : (quoted?.text ?? "")).trim();
+    if (input.length <= 4000) found = findInstagramUrl(input);
+    if (!found)
       throw new CommandError(
         `Use ${prefix}igdl <Instagram post or reel URL> [item number], or reply to an Instagram link.`,
       );
-    }
-    const page = args[1] === undefined ? 1 : Number(args[1]);
+    const { source, raw, tail } = found;
+    const directItem = args.length === 2 && args[0] === raw;
+    const page =
+      directItem || /^#?\d+$/.test(tail) ? Number(tail.replace(/^#/, "")) : 1;
     if (!Number.isSafeInteger(page) || page < 1 || page > 20)
       throw new CommandError("Choose an Instagram item number from 1 to 20.");
     if (this.busy)

@@ -156,8 +156,15 @@ export async function metaPost(source, code, { name, hosts, signal }) {
       item.code === code &&
       (item.carousel_media || item.image_versions2 || item.video_versions)
     ) {
-      post = item;
-      break;
+      post ??= item;
+      if (
+        item.carousel_media?.length ||
+        item.image_versions2?.candidates?.length ||
+        item.video_versions?.length
+      ) {
+        post = item;
+        break;
+      }
     }
   if (!post) throw missing(name);
   const items = (post.carousel_media?.length ? post.carousel_media : [post])
@@ -175,7 +182,6 @@ export async function metaPost(source, code, { name, hosts, signal }) {
       };
     })
     .filter((item) => item.urls.length);
-  if (!items.length) throw missing(name);
   return { title: post.caption?.text, items };
 }
 
@@ -443,7 +449,9 @@ async function soundcloud(source, { hosts, signal }) {
 }
 
 function videy(url) {
-  const id = url.searchParams.get("id") ?? url.pathname.split("/").at(-1);
+  const id = url.searchParams.has("id")
+    ? (url.searchParams.get("id") ?? "")
+    : (url.pathname.split("/").filter(Boolean).at(-1) ?? "");
   if (!/^[\w-]{4,40}$/.test(id))
     throw new CommandError("Send the link of one Videy video.");
   const mov = id.length === 9 && id.endsWith("2");

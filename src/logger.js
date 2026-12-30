@@ -90,6 +90,8 @@ const events = {
   youtube_stage_started: "YouTube request started",
   youtube_stage_completed: "YouTube step completed",
   youtube_stage_failed: "YouTube step failed",
+  youtube_server_blocked:
+    "YouTube wants this server to sign in, which is common on a VPS. Set YT_COOKIES in .env (see YouTube downloads in docs/DEPLOYMENT.md)",
   revive_debug: "Revive debug",
   panel_stopped: "Project Nayra stopped",
   panel_failed: "Control panel failed",

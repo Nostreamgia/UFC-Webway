@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { REPO_URL, repositoryText } from "../../src/core/repository.js";
 import { bar, duration, panel, row } from "../../src/economy/format.js";
 
+const SUPPORT_URL = "https://cutt.ly/AtlasSupport";
+
 function pageOf(rows, requested, title, hint) {
   const pages = [""];
   for (const row of rows) {
@@ -287,9 +289,8 @@ export default {
     },
     {
       name: "support",
-      requires: ["SUPPORT_GROUP_URL"],
       aliases: ["supportgc"],
-      description: "Get the configured support group invite",
+      description: "Get the support group link",
     },
     {
       name: "script",
@@ -550,20 +551,22 @@ export default {
         });
       }
       case "support": {
-        const url = process.env.SUPPORT_GROUP_URL?.trim();
-        if (
-          !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,64}$/.test(
-            url ?? "",
-          )
-        )
+        const url = process.env.SUPPORT_GROUP_URL?.trim() || SUPPORT_URL;
+        let parsed;
+        try {
+          parsed = new URL(url);
+        } catch {}
+        if (parsed?.protocol !== "https:" || parsed.username || parsed.password)
           return reply("Ask one of Nayra's mods for the support group invite.");
         return pictured(
           panel("🎀 *NAYRA SUPPORT*", [
             "💬 Ask questions and get help",
             "🐞 Report a problem",
             "👋 Meet other people who use Nayra",
+            "",
+            `🔗 ${parsed.href}`,
           ]),
-          { buttons: [{ text: "Open support group", url }] },
+          { buttons: [{ text: "Open support group", url: parsed.href }] },
         );
       }
       case "script":

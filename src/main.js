@@ -68,7 +68,7 @@ async function shutdown(code = 0) {
 function failureDetail(err) {
   let text = String(err?.message ?? "");
   for (const [key, value] of Object.entries(env))
-    if (/KEY|TOKEN|SECRET|PASS|_UR[IL]$/.test(key) && value.length >= 8)
+    if (/KEY|TOKEN|SECRET|PASS|COOKIE|_UR[IL]$/.test(key) && value.length >= 8)
       text = text.replaceAll(value, "[hidden]");
   return text.replace(/\/\/[^/\s@]+@/g, "//[hidden]@");
 }

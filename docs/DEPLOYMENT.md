@@ -274,6 +274,19 @@ The built-in downloader uses [tubepull](https://github.com/FantoX/tubepull). Nay
 
 Tubepull runs first. If client creation, metadata extraction, format selection, conversion, or downloading fails, the bot tries the FAA provider: `https://api-faa.my.id/faa/ytplay` for audio/metadata and `/faa/ytmp4` for video. The fallback receives the canonical public YouTube video URL. It requires no API key. API requests are serialized and spaced at least 600 ms apart per bot account; provider rate limits or outages can still prevent delivery.
 
+### When YouTube blocks your server
+
+YouTube often asks for a sign-in when requests come from a VPS or cloud provider, even though the same bot works on a home connection. The log then shows `BOT_CHECK`. You can sign in with the cookies of a YouTube account:
+
+1. Use a spare Google account. YouTube can restrict an account that is used for automated downloads.
+2. Sign in to YouTube with it in a private browser window, export the cookies for `youtube.com` as a Netscape `cookies.txt` file, then close the window without signing out.
+3. Copy the file to the server as `data/youtube-cookies.txt` and run `chmod 600 data/youtube-cookies.txt`. Git ignores the `data` folder.
+4. Set `YT_COOKIES=./data/youtube-cookies.txt` in `.env`, then restart Nayra with `npm exec pm2 -- restart ecosystem.config.cjs --update-env`.
+
+Anyone with that file can use the account, so treat it like a password. Export it again when downloads stop working. YouTube can still refuse some servers; running Nayra on a home connection avoids the check.
+
+### Download commands
+
 Send `-ytdl <YouTube video URL or search terms>`, or reply to a YouTube link with `-ytdl`. Its alias is `-youtube`. `-download` (or `-dl`) also takes links from the [other supported sites](#downloads-from-other-sites) and otherwise works like `-ytdl`. Buttons guide users through audio/video, quality, then document/normal media delivery. Typed alternatives are also included. Video offers available 480p, 720p, and 1080p choices; a lower-resolution source offers its highest available resolution when none of these exist. Video requires an H.264 SDR stream and is sent as MP4 with audio. MP3 output offers 128, 192, and 320 kbps; selecting a higher output bitrate does not improve the source recording.
 
 Use `-play <song name or YouTube URL>` to preview the first match and choose **MP3** or **MP4**. Its aliases are `-song`, `-music`, `-yt`, and `-ytplay`. Search with `-yts <query>` to see up to five matches and open any of them from its button. The preview shows the title and available channel, duration, and thumbnail. Use the configured command prefix.
@@ -288,7 +301,7 @@ FAA does not promise a selectable resolution or bitrate. Fallback menus therefor
 
 YouTube downloads use temporary files and stream uploads. Videos over 100 MB are sent as documents. Allow enough disk space for the download, conversion, and encrypted upload files. Temporary files are removed after success, failure, or cancellation. Downloads run one at a time per bot account. Download menus expire after ten minutes, stay in their original chat, and allow up to 32 completed downloads per result. In the `-play` picker, each participant can download MP3 and MP4 once each from the same card. Worker restarts discard pending menus.
 
-When `COMMAND_TIMEOUT_MS` is set, the trusted downloader still gets at least four minutes. It has a 20-second primary metadata deadline, a 90-second primary download deadline, and a separate 90-second fallback deadline. Fallback API responses have a 30-second and 64 KiB limit. Fallback media transfers have up to 60 seconds. YouTube search gets at least 45 seconds. Session shutdown and plugin removal cancel active work. YouTube restrictions, private or age-restricted videos, live streams, missing formats, or server IP blocking can still prevent downloads. Provider messages and signed media URLs are excluded from user replies and logs. No cookies or account credentials are accepted from chat.
+When `COMMAND_TIMEOUT_MS` is set, the trusted downloader still gets at least four minutes. It has a 20-second primary metadata deadline, a 90-second primary download deadline, and a separate 90-second fallback deadline. Fallback API responses have a 30-second and 64 KiB limit. Fallback media transfers have up to 60 seconds. YouTube search gets at least 45 seconds. Session shutdown and plugin removal cancel active work. YouTube restrictions, private or age-restricted videos, live streams, missing formats, or server IP blocking can still prevent downloads. Provider messages and signed media URLs are excluded from user replies and logs. Cookies and account credentials are only read from `.env`, never from chat.
 
 ## Instagram downloads
 

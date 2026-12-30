@@ -75,7 +75,9 @@ export class YouTubeDownloads {
     fallback = new FaaYouTube(),
     findVideos = searchYouTube,
     prepare = playableVideo,
+    cookies = process.env.YT_COOKIES?.trim(),
   } = {}) {
+    this.cookies = cookies;
     this.createClient = createClient;
     this.findVideos = findVideos;
     this.prepare = prepare;
@@ -88,6 +90,7 @@ export class YouTubeDownloads {
     this.pendingClient ??= this.createClient({
       ffmpegPath,
       requestPacing: { maxConcurrent: 1, minIntervalMs: 500 },
+      ...(this.cookies ? { cookies: this.cookies } : {}),
     });
     try {
       return await this.pendingClient;
@@ -194,14 +197,17 @@ export class YouTubeDownloads {
     if (type === "audio") return choices.includes(128) ? 128 : choices[0];
     return choices.at(-1);
   }
-  async api(context, stage, run) {
+  async api(
+    context,
+    stage,
+    run,
+    failure = "Tubepull and the fallback API could not complete this request. Try again later or choose a shorter video.",
+  ) {
     try {
       return await youtubeStep(context.log, context.signal, "FAA", stage, run);
     } catch {
       context.signal.throwIfAborted();
-      throw new CommandError(
-        "Tubepull and the fallback API could not complete this request. Try again later or choose a shorter video.",
-      );
+      throw new CommandError(failure);
     }
   }
   async primaryFile(info, selection, directory, { signal }) {
@@ -345,10 +351,17 @@ export class YouTubeDownloads {
               return data;
             },
           );
-        } catch {
+        } catch (error) {
           signal.throwIfAborted();
-          info = await this.api(context, "metadata", () =>
-            this.fallback.getInfo(videoId, { signal }),
+          const blocked = error?.code === "BOT_CHECK";
+          if (blocked) context.log.warn("youtube_server_blocked");
+          info = await this.api(
+            context,
+            "metadata",
+            () => this.fallback.getInfo(videoId, { signal }),
+            blocked
+              ? "YouTube is refusing downloads from the server I run on. It isn't your request, so please try again later."
+              : undefined,
           );
         }
         signal.throwIfAborted();
