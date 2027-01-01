@@ -14,7 +14,7 @@
 Webway is intended to be one unified ecosystem across all UFC groups, websites and our Minecraft server: one community, one identity and one wallet, wherever you play.
 
 ## Public Release?
-Webway is only exclusive to the UFC & is built that way, a public version isn't planned as it is in **very early development** & many things will depend on how it's development and usage philosophy evolves.
+Webway is only exclusive to the UFC & is built that way, a public version isn't planned as it is in **very early development** & many things will depend on how it's development & usage philosophy evolves (how it might work around with other communities)
 
 ## Where things stand
 
