@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/webway-logo.png" alt="Webway" width="360">
+  <img src="assets/Firefly (5).png" alt="Webway" width="360">
 </p>
 
 <h1 align="center">Webway</h1>
