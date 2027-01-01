@@ -119,9 +119,11 @@ const api = {
     const say = (reply) => inbox.set(user.jid, [...(inbox.get(user.jid) ?? []), { text: reply }]);
     const word = text.startsWith(config.prefix)
       ? text.slice(config.prefix.length).trim().split(/\s+/)[0].toLowerCase() : "";
-    if (word === "menu" || word === "help") { say(MENU); return {}; }
+    // Tester lockdown is off unless WEBCHAT_LOCKDOWN=1 is in .env.
+    const locked = process.env.WEBCHAT_LOCKDOWN === "1";
+    if (locked && (word === "menu" || word === "help")) { say(MENU); return {}; }
     if (word === "chess") { say("Play here: open the ♟ chess link under the chat, or add /chess to this site’s address."); return {}; }
-    if (!ALLOWED.has(word)) { say("That isn’t open to testers yet. Try -menu."); return {}; }
+    if (locked && !ALLOWED.has(word)) { say("That isn’t open to testers yet. Try -menu."); return {}; }
     dispatcher.accept({
       key: { id: randomUUID(), remoteJid: user.jid, fromMe: false },
       messageTimestamp: Math.floor(Date.now() / 1000),
@@ -167,7 +169,7 @@ createServer(async (req, res) => {
     logger.warn({ err }, "webchat_request_failed");
     res.writeHead(400).end();
   }
-}).listen(Number(process.env.WEBCHAT_PORT ?? 8080), "127.0.0.1", function () {
+}).listen(Number(process.env.PORT ?? process.env.WEBCHAT_PORT ?? 8080), process.env.WEBCHAT_HOST ?? "127.0.0.1", function () {
   console.log(`Nayra website: http://127.0.0.1:${this.address().port}`);
 });
 
