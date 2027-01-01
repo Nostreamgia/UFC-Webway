@@ -4,7 +4,7 @@
 
 <h1 align="center">Webway</h1>
 
-<p align="center"><strong>Part of the UFC ONE Ecosystem, for the United Friends Community.</strong></p>
+<p align="center"><strong>Part of the ONE Ecosystem, for the United Friends Community.</strong></p>
 
 > [!WARNING]
 > **Webway is in development and is not production ready.** Features can break, and accounts, balances or saved data may be reset.
